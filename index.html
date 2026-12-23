@@ -24,6 +24,8 @@
   button[aria-pressed=true] small{color:#4a3a00}
   .flag{width:48px;height:32px;border-radius:3px;box-shadow:0 0 0 1px #0006;display:block}
   .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+  .own{display:flex;align-items:center;gap:6px;padding:6px 12px;background:#1b2442;border:2px solid #34406a;border-radius:10px}
+  .own input{width:3.2em;font:inherit;font-weight:700;text-align:center;color:#ffd23f;background:#0b1020;border:2px solid #34406a;border-radius:8px;padding:4px}
   .cont{margin-top:14px;padding:12px;border:1px solid #34406a;border-radius:12px;background:#121a33}
   .cont.done{border-color:#ffd23f}
   .cont.lock{opacity:.45}
@@ -478,11 +480,20 @@ const PACE = [.85, 1, 1.2];
 const pick = (attr, value, on, html) => `<button data-${attr}="${value}" aria-pressed="${on}">${html}</button>`;
 const options = duo => `<div class="row mode">${[[1, '⚡ 스킬전', '나라 특기를 쓴다'], [0, '🏐 정통전', '스킬 없이 실력으로']].map(([v, n, d]) => pick('mode', v, save.skills === !!v, `<b>${n}</b><small>${d}</small>`)).join('')}</div>
   <div class="row">${DIFF.map(([n], i) => pick('diff', i, i === save.diff, n)).join('')}</div>${duo ? '<p class="sub">난이도: 쉬움은 느린 경기, 어려움은 빠른 경기</p>' : ''}
-  <div class="row">${[15, 7].map(n => pick('target', n, n === save.target, `${n}점 경기`)).join('')}</div>`;
+  <div class="row">${[15, 7].map(n => pick('target', n, n === save.target, `${n}점 경기`)).join('')}<label class="own">직접 <input type="number" min="1" max="99" inputmode="numeric" value="${save.target}" aria-label="원하는 점수"> 점 경기</label></div>`;
 function menu(screen, html, binds) {
   const again = fn => v => { if (fn(v) === false) return; keep(); const y = scrollY; screen(); scrollTo(0, y); };
   show(html, { peek, mode: again(v => { save.skills = v === '1'; }), diff: again(v => { save.diff = +v; }), target: again(v => { save.target = +v; }),
     ...Object.fromEntries(Object.entries(binds.save || {}).map(([k, fn]) => [k, again(fn)])), ...binds.go });
+  // 화면을 다시 그리지 않아야 입력 직후 누른 '시작' 이 먹힌다
+  const own = $('stage').querySelector('.own input');
+  own.oninput = () => {
+    const n = Math.min(99, Math.floor(+own.value));
+    if (!(n >= 1)) return;
+    save.target = n; keep();
+    for (const b of $('stage').querySelectorAll('[data-target]')) b.setAttribute('aria-pressed', +b.dataset.target === n);
+  };
+  own.onchange = () => { own.value = save.target; };
 }
 // 선택 칸 그림: 왼쪽 국기, 오른쪽 동물 선수
 const faces = {};
